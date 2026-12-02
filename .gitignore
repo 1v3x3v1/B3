@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+.env
+openrca2_lite_v1/
+*.parquet
+.venv/
+venv/
+.DS_Store

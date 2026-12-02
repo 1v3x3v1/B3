@@ -1,0 +1,6 @@
+autosre-ai>=1.0
+fastapi>=0.100
+uvicorn>=0.20
+huggingface_hub>=0.20
+pandas>=1.5
+pyarrow>=10.0

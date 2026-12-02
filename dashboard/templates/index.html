@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>B3 On-Call Dashboard</title>
+    <style>
+        body { font-family: system-ui; max-width: 800px; margin: 40px auto; }
+        table { border-collapse: collapse; width: 100%; }
+        th, td { border: 1px solid #ddd; padding: 8px; text-align: left; }
+        .ok { color: green; }
+        .bad { color: red; }
+    </style>
+</head>
+<body>
+    <h1>B3 On-Call Agent</h1>
+    <p>Independent verification - not LLM self-report.</p>
+    <table>
+        <thead><tr><th>Service</th><th>Error Rate</th><th>p99 (ms)</th><th>Status</th></tr></thead>
+        <tbody id="rows"></tbody>
+    </table>
+    <script>
+        fetch("/api/metrics").then(r => r.json()).then(data => {
+            const tbody = document.getElementById("rows");
+            for (const [svc, m] of Object.entries(data)) {
+                const ok = m.error_rate <= 0.01;
+                tbody.innerHTML += `<tr>
+                    <td>${svc}</td>
+                    <td>${(m.error_rate*100).toFixed(2)}%</td>
+                    <td>${m.latency_p99_ms}</td>
+                    <td class="${ok ? 'ok' : 'bad'}">${ok ? 'OK' : 'DEGRADED'}</td>
+                </tr>`;
+            }
+        });
+    </script>
+</body>
+</html>

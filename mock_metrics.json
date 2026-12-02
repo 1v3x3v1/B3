@@ -1,0 +1,10 @@
+{
+  "checkout-service": {
+    "error_rate": 0.002,
+    "latency_p99_ms": 120
+  },
+  "payment-service": {
+    "error_rate": 0.001,
+    "latency_p99_ms": 95
+  }
+}
