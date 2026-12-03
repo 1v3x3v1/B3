@@ -6,7 +6,7 @@ python3 inject_fault.py
 
 echo ""
 echo "=== 2. Agent investigates ==="
-python3 agent/investigate.py checkout-service
+python3 -m agent.investigate checkout-service
 
 echo ""
 echo "=== 2.5 Remediation (simulated rollback) ==="

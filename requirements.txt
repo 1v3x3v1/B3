@@ -1,6 +1,8 @@
-autosre-ai>=1.0
+autosre-ai>=0.2.2
 fastapi>=0.100
 uvicorn>=0.20
 huggingface_hub>=0.20
 pandas>=1.5
 pyarrow>=10.0
+scikit-learn>=1.3
+numpy>=1.24
