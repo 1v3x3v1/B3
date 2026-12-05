@@ -32,4 +32,4 @@ if commit.returncode != 0:
     raise RuntimeError(f"Could not create the bad deployment commit: {commit.stderr}")
 
 print("\033[91m[X] BAD DEPLOYMENT COMPLETE.\033[0m")
-print("Restart target_app/app.py before running the breaker, or use the test.")
+print("Now stop Terminal 1 (Ctrl+C) and restart the app: python3 app.py")

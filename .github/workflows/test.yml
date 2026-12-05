@@ -11,11 +11,17 @@ jobs:
       uses: actions/setup-python@v4
       with:
         python-version: '3.10'
+    - name: Configure Git Identity
+      run: |
+        git config --global user.email "ci@example.com"
+        git config --global user.name "B3 CI"
+        # Setup git identity inside target_app as well
+        git -C target_app config user.email "ci@example.com"
+        git -C target_app config user.name "B3 CI"
     - name: Install dependencies
       run: |
         python -m pip install --upgrade pip
         pip install -r requirements.txt
-        pip install pytest
     - name: Run E2E Test
       run: |
         python3 test_closed_loop.py
