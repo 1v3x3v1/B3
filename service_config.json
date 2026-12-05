@@ -1,5 +1,0 @@
-{
-  "service": "checkout-service",
-  "timeout_ms": 3000,
-  "retries": 3
-}
