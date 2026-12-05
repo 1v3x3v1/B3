@@ -1,25 +1,13 @@
-name: B3 Closed-Loop Test
-on: [push, pull_request]
-
-jobs:
-  test:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.10"
-      - name: Configure Git
-        run: |
-          git config --global user.email "ci@example.com"
-          git config --global user.name "B3 CI"
-          git -C target_app config user.email "ci@example.com"
-          git -C target_app config user.name "B3 CI"
-      - name: Install dependencies
-        run: |
-          python -m pip install --upgrade pip
-          pip install -r requirements.txt
-      - name: Run test
-        run: python3 test_closed_loop.py
+# B3: Autonomous AI On-Call Engineer
+
+B3 demonstrates a closed-loop incident-response workflow:
+1. A Flask target app exposes `/api/health` and `/api/data`.
+2. `breaker.py` introduces a database configuration failure.
+3. `agent.py` collects logs and Git changes.
+4. The agent restores `app.py` from `known-good`.
+5. The agent restarts Flask and verifies both endpoints.
+
+## Install
+```bash
+python3 -m pip install -r requirements.txt
+git -C target_app tag -f known-good HEAD
