@@ -1,35 +1,37 @@
+import logging
 import os
-import subprocess
-from pathlib import Path
+from flask import Flask, jsonify
 
-ROOT_DIR = Path(__file__).resolve().parent
-TARGET_DIR = ROOT_DIR / "target_app"
-APP_FILE = TARGET_DIR / "app.py"
+app = Flask(__name__)
+DB_URL = os.environ.get("DB_URL", "sqlite:///prod.db")
+LOG_PATH = os.path.join(os.path.dirname(__file__), "app_errors.log")
 
-print("\033[93m[!] SIMULATING BAD DEPLOYMENT...\033[0m")
+logging.basicConfig(
+    filename=LOG_PATH, level=logging.ERROR,
+    format="%(asctime)s - %(levelname)s - %(message)s",
+)
+logging.getLogger("werkzeug").setLevel(logging.WARNING)
 
-code = APP_FILE.read_text(encoding="utf-8")
-healthy_line = 'os.environ.get("DB_URL", "sqlite:///prod.db")'
-broken_line = '"postgres://demo_user:demo_password@localhost/broken_db"'
+def database_is_broken():
+    return DB_URL.startswith("postgres://")
 
-if broken_line in code:
-    print("\033[91m[!] App is already broken; restarting the demo baseline...\033[0m")
-    reset = subprocess.run(["git", "-C", str(TARGET_DIR), "checkout", "HEAD", "--", "app.py"], capture_output=True, text=True)
-    if reset.returncode != 0:
-        raise RuntimeError(reset.stderr)
-    code = APP_FILE.read_text(encoding="utf-8")
+@app.route("/")
+def home():
+    return "<h1 style='color:green'>System is healthy</h1>", 200
 
-if healthy_line not in code:
-    raise RuntimeError("Could not find the expected DB_URL configuration line.")
+@app.route("/api/health")
+def health():
+    if database_is_broken():
+        logging.error("Database connection failure: invalid database configuration")
+        return jsonify({"status": "error", "message": "Database connection failed"}), 500
+    return jsonify({"status": "healthy", "database": "connected"}), 200
 
-code = code.replace(healthy_line, broken_line)
-APP_FILE.write_text(code, encoding="utf-8")
+@app.route("/api/data")
+def data():
+    if database_is_broken():
+        logging.error("Data request failed due to database configuration")
+        return jsonify({"error": "Database connection failed"}), 500
+    return jsonify({"data": "secret data"}), 200
 
-subprocess.run(["git", "-C", str(TARGET_DIR), "add", "app.py"], check=True)
-commit = subprocess.run(["git", "-C", str(TARGET_DIR), "commit", "-m", "Simulate bad database deployment"], capture_output=True, text=True)
-
-if commit.returncode != 0:
-    raise RuntimeError(f"Could not create the bad deployment commit: {commit.stderr}")
-
-print("\033[91m[X] BAD DEPLOYMENT COMPLETE.\033[0m")
-print("Now stop Terminal 1 (Ctrl+C) and restart the app: python3 app.py")
+if __name__ == "__main__":
+    app.run(host="127.0.0.1", port=5000)
