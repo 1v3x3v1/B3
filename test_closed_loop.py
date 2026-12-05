@@ -1,30 +1,58 @@
 import subprocess
 import time
 import requests
-import os
+from agent import APP_URL, get_evidence, remediate, verify, write_report
 
-def run_test():
-    print("Running E2E Closed Loop Test...")
-    
-    # 1. Start App
-    app_process = subprocess.Popen(["python3", "app.py"], cwd="target_app")
+APP_PROCESS = None
+
+def terminate_app():
+    global APP_PROCESS
+    if APP_PROCESS is not None:
+        APP_PROCESS.terminate()
+        APP_PROCESS.wait(timeout=5)
+        APP_PROCESS = None
+
+def start_app():
+    global APP_PROCESS
+    terminate_app()
+    APP_PROCESS = subprocess.Popen(["python3", "app.py"], cwd="target_app")
     time.sleep(2)
-    
-    # 2. Verify Healthy
-    r = requests.get("http://localhost:5000/api/health")
-    assert r.status_code == 200, "App failed to start healthy"
-    
-    # 3. Break App
+
+def test_closed_loop():
+    start_app()
+
+    health = requests.get(f"{APP_URL}/api/health", timeout=3)
+    data = requests.get(f"{APP_URL}/api/data", timeout=3)
+    assert health.status_code == 200
+    assert data.status_code == 200
+
     subprocess.run(["python3", "breaker.py"], check=True)
-    time.sleep(2)
-    
-    # 4. Verify Broken
-    r = requests.get("http://localhost:5000/api/health")
-    assert r.status_code == 500, "Breaker failed to break the app"
-    
-    # 5. Clean up
-    app_process.terminate()
-    print("Test Passed! Closed loop verified.")
+    start_app()
+
+    health = requests.get(f"{APP_URL}/api/health", timeout=3)
+    data = requests.get(f"{APP_URL}/api/data", timeout=3)
+    assert health.status_code == 500
+    assert data.status_code == 500
+
+    logs, diff, commit = get_evidence()
+    assert commit
+
+    remediation_succeeded, remediation_status = remediate(commit)
+    assert remediation_succeeded, remediation_status
+
+    verified = verify(pass_count=3, timeout=3, delay=1)
+    assert verified
+
+    write_report(
+        {"source": "e2e-test", "confidence": "high", "root_cause": "Bad database configuration", "evidence": "Health and data endpoints returned HTTP 500."},
+        "LLM not used.", remediation_status, logs, verified
+    )
+
+    terminate_app()
+    print("E2E closed-loop test passed.")
 
 if __name__ == "__main__":
-    run_test()
+    try:
+        test_closed_loop()
+    finally:
+        terminate_app()

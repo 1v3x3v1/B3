@@ -1,4 +1,4 @@
-groq
+flask
 requests
-watchdog
+groq
 psutil
